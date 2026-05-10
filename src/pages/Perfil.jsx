@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { User, Mail, Phone, CreditCard, Bell, Settings, HelpCircle, X, Loader2, LogOut, Edit3 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useUserProfile } from '../hooks/useUserProfile'
@@ -6,6 +7,7 @@ import { useUserProfile } from '../hooks/useUserProfile'
 function Perfil({ showToast }) {
   const { user, signOut } = useAuth()
   const { profile, loading, updateProfile } = useUserProfile()
+  const navigate = useNavigate()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   
@@ -45,7 +47,7 @@ function Perfil({ showToast }) {
   const handleSignOut = async () => {
     try {
       await signOut()
-      window.location.href = '/auth'
+      navigate('/auth', { replace: true })
     } catch (error) {
       showToast('Erro ao sair: ' + error.message, 'error')
     }
