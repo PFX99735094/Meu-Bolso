@@ -1,72 +1,81 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 
 export function usePlantoes() {
   const { user } = useAuth()
+  const userId = user?.id
   const [plantoes, setPlantoes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  useEffect(() => {
-    if (!user) {
+  const fetchPlantoes = useCallback(async () => {
+    if (!userId) {
       setPlantoes([])
       setLoading(false)
       return
     }
 
-    fetchPlantoes()
-  }, [user])
-
-  const fetchPlantoes = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
         .from('plantoes')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('data', { ascending: false })
 
-      if (error) throw error
+      if (fetchError) throw fetchError
       setPlantoes(data || [])
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }
+  }, [userId])
+
+  useEffect(() => {
+    fetchPlantoes()
+  }, [fetchPlantoes])
 
   const addPlantao = async (plantao) => {
-    const { data, error } = await supabase
-      .from('plantoes')
-      .insert([{ ...plantao, user_id: user.id }])
-      .select()
+    if (!userId) throw new Error('Usuário não autenticado.')
 
-    if (error) throw error
-    setPlantoes([data[0], ...plantoes])
-    return data[0]
+    const { data, error: insertError } = await supabase
+      .from('plantoes')
+      .insert([{ ...plantao, user_id: userId }])
+      .select()
+      .single()
+
+    if (insertError) throw insertError
+    setPlantoes(current => [data, ...current])
+    return data
   }
 
   const updatePlantao = async (id, updates) => {
-    const { data, error } = await supabase
+    const { data, error: updateError } = await supabase
       .from('plantoes')
       .update(updates)
       .eq('id', id)
+      .eq('user_id', userId)
       .select()
+      .single()
 
-    if (error) throw error
-    setPlantoes(plantoes.map(p => p.id === id ? data[0] : p))
-    return data[0]
+    if (updateError) throw updateError
+    setPlantoes(current => current.map(plantao => plantao.id === id ? data : plantao))
+    return data
   }
 
   const deletePlantao = async (id) => {
-    const { error } = await supabase
+    const { error: deleteError } = await supabase
       .from('plantoes')
       .delete()
       .eq('id', id)
+      .eq('user_id', userId)
 
-    if (error) throw error
-    setPlantoes(plantoes.filter(p => p.id !== id))
+    if (deleteError) throw deleteError
+    setPlantoes(current => current.filter(plantao => plantao.id !== id))
   }
 
   return { plantoes, loading, error, addPlantao, updatePlantao, deletePlantao, refetch: fetchPlantoes }

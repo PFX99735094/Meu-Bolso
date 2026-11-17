@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Mail, Phone, CreditCard, Bell, Settings, HelpCircle, X, Loader2, LogOut, Edit3 } from 'lucide-react'
+import { User, Mail, Phone, CreditCard, Settings, HelpCircle, X, Loader2, LogOut, Edit3 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useUserProfile } from '../hooks/useUserProfile'
 

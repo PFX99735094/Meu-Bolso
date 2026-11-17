@@ -5,7 +5,7 @@ import { AlertCircle, Loader2 } from 'lucide-react'
 import { useRecebiveis } from '../hooks/useRecebiveis'
 import { useDespesas } from '../hooks/useDespesas'
 
-function Dashboard({ showToast }) {
+function Dashboard() {
   const { recebiveis, loading: loadingRecebiveis } = useRecebiveis()
   const { despesas, loading: loadingDespesas } = useDespesas()
 

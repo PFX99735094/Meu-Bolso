@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react'
 import { Plus } from 'lucide-react'
 import PlantaoCard from '../components/PlantaoCard'
 import NewPlantaoModal from '../components/NewPlantaoModal'
-import StatusBadge from '../components/StatusBadge'
 
 const initialPlantoes = [
   { id: 1, hospital: 'Hospital São Lucas', data: '2025-05-10', valor: 1200, status: 'A Receber' },

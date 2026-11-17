@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Lock, Loader2, CheckCircle } from 'lucide-react'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 function ResetPassword() {
-  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')

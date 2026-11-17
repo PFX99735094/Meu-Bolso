@@ -1,68 +1,72 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 
 export function useUserProfile() {
   const { user } = useAuth()
+  const userId = user?.id
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  useEffect(() => {
-    if (!user) {
+  const fetchProfile = useCallback(async () => {
+    if (!userId) {
       setProfile(null)
       setLoading(false)
       return
     }
 
-    fetchProfile()
-  }, [user])
-
-  const fetchProfile = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
         .from('perfis')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .single()
 
-      if (error && error.code !== 'PGRST116') {
-        throw error
-      }
-      
+      if (fetchError && fetchError.code !== 'PGRST116') throw fetchError
       setProfile(data)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }
+  }, [userId])
+
+  useEffect(() => {
+    fetchProfile()
+  }, [fetchProfile])
 
   const updateProfile = async (updates) => {
+    if (!userId) throw new Error('Usuário não autenticado.')
+
     try {
+      setError(null)
+
       if (profile) {
-        const { data, error } = await supabase
+        const { data, error: updateError } = await supabase
           .from('perfis')
           .update(updates)
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .select()
           .single()
 
-        if (error) throw error
-        setProfile(data)
-        return data
-      } else {
-        const { data, error } = await supabase
-          .from('perfis')
-          .insert([{ ...updates, user_id: user.id }])
-          .select()
-          .single()
-
-        if (error) throw error
+        if (updateError) throw updateError
         setProfile(data)
         return data
       }
+
+      const { data, error: insertError } = await supabase
+        .from('perfis')
+        .insert([{ ...updates, user_id: userId }])
+        .select()
+        .single()
+
+      if (insertError) throw insertError
+      setProfile(data)
+      return data
     } catch (err) {
       setError(err.message)
       throw err

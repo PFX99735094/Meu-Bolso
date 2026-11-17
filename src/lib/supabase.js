@@ -1,6 +1,24 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = 'https://qiwqjissvaainzsyurmz.supabase.co'
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpd3FqaXNzdmFhaW56c3l1cm16Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNDA0NTAsImV4cCI6MjA5MzkxNjQ1MH0.HoIcGAyPEj-pTvS8ZqmySKxbvlmsS2ve0TL9WDeoYKQ'
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export const supabaseConfigError = !supabaseUrl
+  ? 'Configure VITE_SUPABASE_URL no arquivo .env.'
+  : !supabaseAnonKey
+    ? 'Configure VITE_SUPABASE_ANON_KEY no arquivo .env.'
+    : null
+
+// Um cliente válido evita que um erro de configuração interrompa a renderização
+// da aplicação. A tela de login apresenta a configuração ausente ao usuário.
+export const supabase = createClient(
+  supabaseUrl || 'https://placeholder.supabase.co',
+  supabaseAnonKey || 'missing-anon-key',
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  },
+)

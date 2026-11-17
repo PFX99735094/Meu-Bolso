@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Calendar, User, Monitor, TrendingUp, TrendingDown } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import { LayoutDashboard, User, Monitor, TrendingUp, TrendingDown } from 'lucide-react'
 
 function HeaderBar({ isDesktop, onToggleDesktop }) {
-  const location = useLocation()
   const [isVisible, setIsVisible] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
 

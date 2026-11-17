@@ -1,72 +1,81 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 
 export function useRecebiveis() {
   const { user } = useAuth()
+  const userId = user?.id
   const [recebiveis, setRecebiveis] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  useEffect(() => {
-    if (!user) {
+  const fetchRecebiveis = useCallback(async () => {
+    if (!userId) {
       setRecebiveis([])
       setLoading(false)
       return
     }
 
-    fetchRecebiveis()
-  }, [user])
-
-  const fetchRecebiveis = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
+      setError(null)
+
+      const { data, error: fetchError } = await supabase
         .from('recebiveis')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('data', { ascending: false })
 
-      if (error) throw error
+      if (fetchError) throw fetchError
       setRecebiveis(data || [])
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }
+  }, [userId])
+
+  useEffect(() => {
+    fetchRecebiveis()
+  }, [fetchRecebiveis])
 
   const addRecebivel = async (recebivel) => {
-    const { data, error } = await supabase
-      .from('recebiveis')
-      .insert([{ ...recebivel, user_id: user.id }])
-      .select()
+    if (!userId) throw new Error('Usuário não autenticado.')
 
-    if (error) throw error
-    setRecebiveis([data[0], ...recebiveis])
-    return data[0]
+    const { data, error: insertError } = await supabase
+      .from('recebiveis')
+      .insert([{ ...recebivel, user_id: userId }])
+      .select()
+      .single()
+
+    if (insertError) throw insertError
+    setRecebiveis(current => [data, ...current])
+    return data
   }
 
   const updateRecebivel = async (id, updates) => {
-    const { data, error } = await supabase
+    const { data, error: updateError } = await supabase
       .from('recebiveis')
       .update(updates)
       .eq('id', id)
+      .eq('user_id', userId)
       .select()
+      .single()
 
-    if (error) throw error
-    setRecebiveis(recebiveis.map(r => r.id === id ? data[0] : r))
-    return data[0]
+    if (updateError) throw updateError
+    setRecebiveis(current => current.map(recebivel => recebivel.id === id ? data : recebivel))
+    return data
   }
 
   const deleteRecebivel = async (id) => {
-    const { error } = await supabase
+    const { error: deleteError } = await supabase
       .from('recebiveis')
       .delete()
       .eq('id', id)
+      .eq('user_id', userId)
 
-    if (error) throw error
-    setRecebiveis(recebiveis.filter(r => r.id !== id))
+    if (deleteError) throw deleteError
+    setRecebiveis(current => current.filter(recebivel => recebivel.id !== id))
   }
 
   return { recebiveis, loading, error, addRecebivel, updateRecebivel, deleteRecebivel, refetch: fetchRecebiveis }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Component, useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HeaderBar from './components/HeaderBar'
@@ -10,6 +10,55 @@ import Auth from './pages/Auth'
 import RecoverPassword from './pages/RecoverPassword'
 import ResetPassword from './pages/ResetPassword'
 import Toast from './components/Toast'
+import { supabaseConfigError } from './lib/supabase'
+
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('Erro inesperado na aplicação:', error, errorInfo)
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+          <div className="card max-w-lg p-6 text-center">
+            <h1 className="text-lg font-semibold text-gray-800">Não foi possível carregar a aplicação</h1>
+            <p className="mt-2 text-sm text-gray-600">{this.state.error.message}</p>
+            <button className="btn btn-primary mt-5" onClick={() => window.location.reload()}>
+              Tentar novamente
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    return this.props.children
+  }
+}
+
+function ConfigurationNotice() {
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="card max-w-lg p-6">
+        <h1 className="text-lg font-semibold text-gray-800">Configuração do Supabase necessária</h1>
+        <p className="mt-2 text-sm text-gray-600">{supabaseConfigError}</p>
+        <p className="mt-3 text-sm text-gray-600">
+          Copie <code className="font-semibold">.env.example</code> para <code className="font-semibold">.env</code>,
+          preencha as credenciais e reinicie o servidor.
+        </p>
+      </div>
+    </div>
+  )
+}
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -81,10 +130,16 @@ function AppContent() {
 }
 
 function App() {
+  if (supabaseConfigError) {
+    return <ConfigurationNotice />
+  }
+
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </AppErrorBoundary>
   )
 }
 
