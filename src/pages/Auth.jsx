@@ -29,24 +29,27 @@ function Auth({ showToast }) {
       if (isLogin) {
         await signIn(formData.email, formData.password)
         showToast('Bem-vindo de volta!', 'success')
-      } else {
-        await signUp(formData.email, formData.password)
-        showToast('Conta criada com sucesso! Bem-vindo!', 'success')
+        navigate(from, { replace: true })
+        return
       }
+
+      await signUp(formData.email, formData.password)
+
+      showToast('Conta criada com sucesso! Bem-vindo!', 'success')
       navigate(from, { replace: true })
     } catch (err) {
       let mensagem = err.message || 'Erro ao processar'
-      
+
       if (mensagem.includes('rate limit')) {
         mensagem = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
       } else if (mensagem.includes('Invalid login credentials')) {
         mensagem = 'Email ou senha incorretos. Verifique e tente novamente.'
-      } else if (mensagem.includes('Email not confirmed')) {
-        mensagem = 'Confirme seu email no painel do Supabase ou aguarde a confirmação.'
+      } else if (mensagem === 'EMAIL_CONFIRMATION_REQUIRED' || mensagem.includes('Email not confirmed')) {
+        mensagem = 'Não foi possível iniciar a sessão. Desative "Confirm email" em Authentication > Sign In / Providers do Supabase.'
       } else if (mensagem.includes('User already registered')) {
         mensagem = 'Este email já está cadastrado. Faça login ou use outro email.'
       }
-      
+
       setError(mensagem)
     } finally {
       setLoading(false)

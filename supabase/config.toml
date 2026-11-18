@@ -1,0 +1,7 @@
+# Configuração declarativa do projeto Supabase.
+# Com enable_confirmations = false, novos usuários recebem uma sessão
+# imediatamente após o cadastro, sem precisar confirmar o e-mail.
+project_id = "qslckpvkfmyldphzlqiu"
+
+[auth.email]
+enable_confirmations = false

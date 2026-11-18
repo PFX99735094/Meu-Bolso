@@ -8,7 +8,10 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
+
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return
       setUser(session?.user ?? null)
       setLoading(false)
     })
@@ -18,7 +21,10 @@ export function AuthProvider({ children }) {
       setLoading(false)
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   const signIn = async (email, password) => {
@@ -26,45 +32,46 @@ export function AuthProvider({ children }) {
       email,
       password,
     })
+
     if (error) throw error
+
+    setUser(data.user)
+    setLoading(false)
     return data
   }
 
   const signUp = async (email, password) => {
-    // Primeiro tenta criar o usuário
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
     })
 
-    if (error) {
-      // Se der erro de usuário já existir, não faz nada
-      if (error.message.includes('already registered')) {
-        throw error
-      }
-      // Se for outro erro, tenta confirmar manualmente
-      console.log('Signup error:', error.message)
+    if (error) throw error
+
+    if (data.session) {
+      setUser(data.user)
+      setLoading(false)
+      return data
     }
 
-    // Se criou o usuário com sucesso, tenta confirmar o email diretamente
-    if (data?.user) {
-      try {
-        // Atualiza o usuário para confirmar o email
-        const { error: updateError } = await supabase
-          .from('auth.users')
-          .update({ email_confirmed_at: new Date().toISOString() })
-          .eq('id', data.user.id)
+    // Completa o cadastro com um login automático. Isso também cobre o
+    // intervalo em que o Auth ainda não devolve a sessão no signUp.
+    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
 
-        if (updateError) {
-          console.log('Could not auto-confirm email')
-        }
-      } catch (e) {
-        console.log('Auto-confirm error:', e)
+    if (signInError) {
+      if (signInError.message.toLowerCase().includes('email not confirmed')) {
+        throw new Error('EMAIL_CONFIRMATION_REQUIRED')
       }
+
+      throw signInError
     }
 
-    // Retorna os dados do signup
-    return data
+    setUser(signInData.user)
+    setLoading(false)
+    return signInData
   }
 
   const signOut = async () => {
