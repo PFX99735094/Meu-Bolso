@@ -48,6 +48,8 @@ function Auth({ showToast }) {
         mensagem = 'Não foi possível iniciar a sessão. Desative "Confirm email" em Authentication > Sign In / Providers do Supabase.'
       } else if (mensagem.includes('User already registered')) {
         mensagem = 'Este email já está cadastrado. Faça login ou use outro email.'
+      } else if (mensagem.includes('duplicate key value violates unique constraint')) {
+        mensagem = 'Este email já está cadastrado. Faça login ou use outro email.'
       }
 
       setError(mensagem)

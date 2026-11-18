@@ -24,10 +24,23 @@ export function useUserProfile() {
         .from('perfis')
         .select('*')
         .eq('user_id', userId)
-        .single()
+        .maybeSingle()
 
-      if (fetchError && fetchError.code !== 'PGRST116') throw fetchError
-      setProfile(data)
+      if (fetchError) throw fetchError
+
+      // Se não há perfil, criar um vazio (fallback caso trigger falhe)
+      if (!data) {
+        const { data: newProfile, error: insertError } = await supabase
+          .from('perfis')
+          .insert([{ user_id: userId, nome: '', telefone: '' }])
+          .select()
+          .single()
+
+        if (insertError) throw insertError
+        setProfile(newProfile)
+      } else {
+        setProfile(data)
+      }
     } catch (err) {
       setError(err.message)
     } finally {
